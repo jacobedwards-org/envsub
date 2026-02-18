@@ -1,0 +1,57 @@
+#!/usr/bin/awk -f
+#
+# Copyright (c) 2026 Jacob Edwards <jacob@jacobedwards.org>
+#
+# Permission to use, copy, modify, and distribute this software for any
+# purpose with or without fee is hereby granted, provided that the above
+# copyright notice and this permission notice appear in all copies.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIE
+# WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+# ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+# WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+# ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+# OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+function err(msg) {
+	print "envsub: " msg > "/dev/stderr"
+	exit 1
+}
+
+function var(v) {
+	if (!v)
+		return "%"
+	if (restricted && !(v in allowed))
+		err(v ": Variable not allowed.")
+	if (!(v in ENVIRON))
+		err(v ": Variable not defined.")
+	return ENVIRON[v]
+}
+
+function envsub(s, _, offset, a, b, len, v) {
+	offset = 1
+	while ((a = index(substr(s, offset), "%"))) {
+		a += offset - 1
+		if (!(vlen = index(substr(s, a + 1), "%")))
+			return s;
+		v = substr(s, a + 1, --vlen)
+		b = a + 1 + vlen
+		v = var(v)
+		s = substr(s, 1, a - 1) v substr(s, b + 1)
+		offset = a + length(v)
+	}
+	return s
+}
+
+BEGIN {
+	for (i = 1; i < ARGC; ++i) {
+		restricted = allowed[ARGV[i]] = 1
+		delete ARGV[i]
+	}
+	ARGC = 1
+}
+
+{
+	print envsub($0)
+}

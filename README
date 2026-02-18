@@ -1,0 +1,13 @@
+envsub - environment variable preprocessor
+==========================================
+
+envsub is a simple environment variable preprocessor written in
+awk(1). It uses percent ('%') for variable delimiters to not get
+in the way of most scripting languages.
+
+Installation
+------------
+
+To install envsub, run make install (as root if necessary):
+
+	$ make install
